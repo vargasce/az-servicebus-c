@@ -1,0 +1,5 @@
+{
+  "namespacebus": "vegeta.servicebus.windows.net",
+  "sas_policy_name": "RootManageSharedAccessKey",
+  "sas_key": "key_base_64"
+}
