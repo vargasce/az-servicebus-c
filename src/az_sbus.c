@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "../includes/az_sbus.h"
 #include "../includes/config.h"
+#include "../includes/az_utils.h"
 #include <cjson/cJSON.h>
 
 // Load file config (connection.json)
@@ -25,9 +26,9 @@ int az_sbus_load_config(const char* filename, AzServicebusConfig* config){
     goto fail;
   }
 
-  const char *namespacebus = cJSON_GetObjectItem(json, "namespacebus")->valuestring;
-  const char *sas_policy_name = cJSON_GetObjectItem(json, "sas_policy_name")->valuestring;
-  const char *sas_key = cJSON_GetObjectItem(json, "sas_key")->valuestring;
+  char *namespacebus = cJSON_GetObjectItem(json, "namespacebus")->valuestring;
+  char *sas_policy_name = cJSON_GetObjectItem(json, "sas_policy_name")->valuestring;
+  char *sas_key = cJSON_GetObjectItem(json, "sas_key")->valuestring;
 
   if(!namespacebus || !sas_policy_name || !sas_key){
     fprintf(stderr, "Faltan datos de configuracion. %s\n", filename);
@@ -36,9 +37,9 @@ int az_sbus_load_config(const char* filename, AzServicebusConfig* config){
     goto fail;
   }
 
-  config->namespacebus = namespacebus;
-  config->sas_policy_name = sas_policy_name;
-  config->sas_key = sas_key;
+  config->namespacebus = ct_strdup(namespacebus);
+  config->sas_policy_name = ct_strdup(sas_policy_name);
+  config->sas_key = ct_strdup(sas_key);
 
   // liberamos recursos
   cJSON_Delete(json);
@@ -54,10 +55,18 @@ int az_sbus_load_config(const char* filename, AzServicebusConfig* config){
 char *az_sbus_read_file(const char* filename){
   if(!filename) return NULL;
 
-  FILE *fp = fopen(filename, "r");
+  char *fullpath = build_path("", filename);
+
+  if(!fullpath){
+    fprintf(stderr, "Error al generar path filename \n");
+    return NULL;
+  }
+
+  FILE *fp = fopen(fullpath, "r");
 
   if(!fp){
-    fprintf(stderr,"No se pudo abrir %s\n", filename);
+    perror("Fopen fallo.\n");
+    fprintf(stderr,"No se pudo abrir %s\n", fullpath);
     return NULL;
   }
 
@@ -83,12 +92,19 @@ char *az_sbus_read_file(const char* filename){
 
 // Free memory config
 void az_sbus_free_config(AzServicebusConfig *config){
+  if(!config) return;
 
+  free(config->namespacebus);
+  free(config->sas_policy_name);
+  free(config->sas_key);
 }
 
 // Valid complete config
 int az_sbus_is_valid_config(AzServicebusConfig *config){
-  return 0;
+  if(!config) return 0;
+  return config->namespacebus && strlen(config->namespacebus) > 0 &&
+  config->sas_policy_name && strlen(config->sas_policy_name) > 0 &&
+  config->sas_key && strlen(config->sas_key) > 0;
 }
 
 

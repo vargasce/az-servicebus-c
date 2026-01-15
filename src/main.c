@@ -1,25 +1,19 @@
 #include <stdio.h>
-#include "../includes/az_sbus.h"
-#include "../includes/config.h"
+#include "../includes/az_sbus_cli.h"
+
+#define QUEUE_TO_SEND "liquidacion"
 
 int main(int argc, char *argv[])
 {
-  AzServicebusConfig *config = {0};
+  printf("argv %d argv %s \n", argc, argv[0]);
 
-  if(az_sbus_load_config(DEFOULT_CONNECTION_FILE, &config) != 0){
-    fprintf(stderr, "Error al cargar la configuracion.\n");
+  if(az_sbus_init("connection.json") != 0){
+    fprintf(stderr, "Error init service bus\n");
     return 1;
   }
 
-  if(!az_sbus_is_valid_config(&config)){
-    fprintf(stderr, "Error de configuracion.\n");
-    az_sbus_free_config(&config);
-    return 1;
-  }
+  az_sbus_send_queue(QUEUE_TO_SEND, "{ 'companyId': '132asd-1#@d43-1dasd231-12'}");
 
-  printf("Configuracion cargada con exito.\n");
-
-  az_sbus_free_config(&config);
-
+  //az_sbus_cleanup();
   return 1;
 }
