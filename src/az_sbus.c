@@ -5,8 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Este comentari prueba lazygit
-
 // Load file config (connection.json)
 int az_sbus_load_config(const char *filename, AzServicebusConfig *config) {
   if (!filename || !config)
