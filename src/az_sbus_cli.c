@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Otro comentario prueba lazygit
+
 int az_sbus_init(const char *config_file) {
   AzServicebusConfig config = {0};
 
