@@ -52,7 +52,7 @@ int az_sbus_send_queue(const char *queue_name, const char *message) {
     return -1;
   }
 
-  // Rerource URI: sb://<namespace>/<queue>
+  // Rerource URI: sb://<namespace>/
   size_t resource_len = 0;
   char *resource_uri = az_sbus_generate_resource_uri(g_sbus.namespacebus,
                                                      queue_name, &resource_len);
@@ -149,88 +149,46 @@ int az_sbus_send_queue(const char *queue_name, const char *message) {
   }
 }
 
+// Cleanup
 void az_sbus_cleanup(void) {
   free(g_sbus.namespacebus);
   free(g_sbus.sas_token);
   memset(&g_sbus, 0, sizeof(g_sbus));
 }
 
-// generate resource uri
-/*
-char *az_sbus_generate_resource_uri(const char *namespacebus,
-                                    const char *queue_name, size_t *out_len) {
-  if (!namespacebus || !queue_name || !out_len)
-    return NULL;
-
-  size_t real_len =
-      strlen("https://") + strlen(namespacebus) + 1 + strlen(queue_name);
-
-  char *resource_uri = malloc(real_len + 1);
-  if (!resource_uri)
-    return NULL;
-
-  snprintf(resource_uri, real_len + 1, "https://%s/%s", namespacebus,
-           queue_name);
-
-  *out_len = real_len;
-  return resource_uri;
-}
-*/
-
+// Generate resource uri
 char *az_sbus_generate_resource_uri(const char *namespacebus,
                                     const char *topic_name, size_t *out_len) {
   if (!namespacebus || !topic_name || !out_len)
     return NULL;
 
-  size_t real_len = strlen("sb://") + strlen(namespacebus) +
-                    strlen("/topics/") + strlen(topic_name);
+  size_t real_len = strlen("https://") + strlen(namespacebus) +
+                    strlen(topic_name) + strlen("/topics/");
 
   char *resource_uri = malloc(real_len + 1);
+
   if (!resource_uri)
     return NULL;
 
-  snprintf(resource_uri, real_len + 1, "sb://%s/topics/%s", namespacebus,
+  snprintf(resource_uri, real_len + 1, "https://%s/topics/%s", namespacebus,
            topic_name);
 
   *out_len = real_len;
   return resource_uri;
 }
 
-/*
-char *az_sbus_generate_messages_url(const char *namespacebus,
-                                    const char *queue_name, size_t *out_len) {
-  if (!namespacebus || !queue_name || !out_len)
-    return NULL;
-
-  const char *suffix = "/messages";
-
-  size_t real_len = strlen("https://") + strlen(namespacebus) + 1 +
-                    strlen(queue_name) + strlen(suffix);
-
-  char *url = malloc(real_len + 1);
-
-  if (!url)
-    return NULL;
-
-  snprintf(url, real_len + 1, "https://%s/%s%s", namespacebus, queue_name,
-           suffix);
-
-  *out_len = real_len;
-  return url;
-}
-*/
-
+// Generete url http
 char *az_sbus_generate_messages_url(const char *namespacebus,
                                     const char *topic_name, size_t *out_len) {
   if (!namespacebus || !topic_name || !out_len)
     return NULL;
 
   const char *prefix = "https://";
-  const char *topics = "/topics/";
   const char *suffix = "/messages";
+  const char *topics = "/topics/";
 
-  size_t real_len = strlen(prefix) + strlen(namespacebus) + strlen(topics) +
-                    strlen(topic_name) + strlen(suffix);
+  size_t real_len = strlen(prefix) + strlen(namespacebus) + strlen(topic_name) +
+                    strlen(suffix) + strlen(topics);
 
   char *url = malloc(real_len + 1);
   if (!url)

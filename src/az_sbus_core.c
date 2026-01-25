@@ -12,22 +12,43 @@
 
 Az_Bus_Context g_sbus = {0};
 
-static void url_encode_uppercase(char *s) {
-  for (; *s; s++) {
-    if (*s == '%' && isxdigit((unsigned char)s[1]) &&
-        isxdigit((unsigned char)s[2])) {
-      s[1] = (char)toupper((unsigned char)s[1]);
-      s[2] = (char)toupper((unsigned char)s[2]);
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int is_unreserved(char c) {
+  return (isalnum((unsigned char)c) || c == '-' || c == '_' || c == '.' ||
+          c == '~');
+}
+
+static char *url_encode(const char *str) {
+  if (!str)
+    return NULL;
+
+  size_t len = strlen(str);
+  char *enc = malloc(len * 3 + 1); // worst case
+  char *p = enc;
+
+  if (!enc)
+    return NULL;
+
+  for (size_t i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)str[i];
+
+    if (is_unreserved(c)) {
+      *p++ = c;
+    } else {
+      sprintf(p, "%%%02X", c);
+      p += 3;
     }
   }
+
+  *p = '\0';
+  return enc;
 }
 
-static void str_to_lower(char *s) {
-  for (; *s; ++s)
-    *s = (char)tolower((unsigned char)*s);
-}
-
-static char *url_encode(const char *s) {
+static char *url_encode_old(const char *s) {
   const char *hex = "0123456789abcdef";
   size_t len = 0;
 
@@ -61,13 +82,9 @@ char *az_generate_sas_token(const char *resource_uri,
   if (!resource_uri || !sas_policy_name || !sas_key)
     return NULL;
 
-  char *resource_uri_lower = ct_strdup(resource_uri);
-  str_to_lower(resource_uri_lower);
-
   // 1. URL codificada del namespace
-  char *encoded_ns = url_encode(resource_uri_lower);
+  char *encoded_ns = url_encode(resource_uri);
   printf("URL con url_encode : %s\n", encoded_ns);
-  // url_encode_uppercase(encoded_ns);
 
   if (!encoded_ns)
     return NULL;
@@ -81,7 +98,7 @@ char *az_generate_sas_token(const char *resource_uri,
   char *sign_str =
       az_sas_build_string_to_sign(encoded_ns, expire, &sign_str_len);
 
-  printf("sign_str: %s\n", sign_str);
+  printf("sign_str con expire: %s\n", sign_str);
 
   // 4. Decodificar clave base64
   unsigned char key_bin[64];
@@ -150,7 +167,6 @@ char *az_generate_sas_token(const char *resource_uri,
   free(encoded_ns);
   BIO_free_all(b64);
   free(encode_sign);
-  free(resource_uri_lower);
 
   printf("token = %s\n", token);
   return token;
