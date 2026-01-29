@@ -1,4 +1,5 @@
 #include "../includes/az_utils.h"
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,4 +30,10 @@ char *build_path(char *base, const char *filename) {
   snprintf(path, size, "%s%s", base, filename);
 
   return path;
+}
+
+void str_to_lower(char *s) {
+  for (; *s; ++s) {
+    *s = (char)tolower((unsigned char)*s);
+  }
 }

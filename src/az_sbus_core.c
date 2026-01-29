@@ -1,5 +1,5 @@
 #include "../includes/az_sbus_core.h"
-#include "../includes/az_utils.h"
+// #include "../includes/az_utils.h"
 #include <ctype.h>
 #include <curl/curl.h>
 #include <openssl/bio.h>
@@ -39,41 +39,13 @@ static char *url_encode(const char *str) {
     if (is_unreserved(c)) {
       *p++ = c;
     } else {
-      sprintf(p, "%%%02X", c);
+      snprintf(p, 4, "%%%02X", c);
       p += 3;
     }
   }
 
   *p = '\0';
   return enc;
-}
-
-static char *url_encode_old(const char *s) {
-  const char *hex = "0123456789abcdef";
-  size_t len = 0;
-
-  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
-    if (isalnum(*p) || *p == '-' || *p == '_' || *p == '.' || *p == '~')
-      len += 1;
-    else
-      len += 3;
-  }
-
-  char *out = malloc(len + 1);
-  char *o = out;
-
-  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
-    if (isalnum(*p) || *p == '-' || *p == '_' || *p == '.' || *p == '~') {
-      *o++ = *p;
-    } else {
-      *o++ = '%';
-      *o++ = hex[*p >> 4];
-      *o++ = hex[*p & 15];
-    }
-  }
-
-  *o = '\0';
-  return out;
 }
 
 char *az_generate_sas_token(const char *resource_uri,
@@ -98,7 +70,7 @@ char *az_generate_sas_token(const char *resource_uri,
   char *sign_str =
       az_sas_build_string_to_sign(encoded_ns, expire, &sign_str_len);
 
-  printf("sign_str con expire: %s\n", sign_str);
+  printf("string_to_sign with expire: %s\n", sign_str);
 
   // 4. Decodificar clave base64
   unsigned char key_bin[64];
@@ -187,6 +159,11 @@ int base64_decode_openssl(const char *input, unsigned char *output,
   int len = BIO_read(b64, output, (int)output_size);
   BIO_free_all(b64);
 
+  if (len != 32) {
+    fprintf(stderr, "Error el len debe ser de 32 bytes. len %d\n", len);
+    return -1;
+  }
+
   return (len > 0) ? len : -1;
 }
 
@@ -197,17 +174,22 @@ char *az_sas_build_string_to_sign(const char *encoded_resource, long expiry,
 
   char expiry_buf[32];
   int expiry_len = snprintf(expiry_buf, sizeof(expiry_buf), "%ld", expiry);
+
+  size_t encoded_resource_len = strlen(encoded_resource);
   if (expiry_len <= 0)
     return NULL;
 
-  size_t real_len = strlen(encoded_resource) + 1 + // '\n'
+  size_t real_len = encoded_resource_len + 1 + // '\n'
                     (size_t)expiry_len;
 
-  char *str = malloc(real_len + 1);
+  char *str = malloc(real_len);
+
   if (!str)
     return NULL;
 
-  snprintf(str, real_len + 1, "%s\n%ld", encoded_resource, expiry);
+  memcpy(str, encoded_resource, encoded_resource_len);
+  str[encoded_resource_len] = '\n';
+  memcpy(str + encoded_resource_len + 1, expiry_buf, expiry_len);
 
   *out_len = real_len;
   return str;
